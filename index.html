@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Correção: Vídeo Carregado e Exibido</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #111; color: #fff; padding: 20px; }
+  #canvasContainer { margin-top: 20px; }
+  canvas { max-width: 100%; border: 1px solid #ccc; }
+</style>
+</head>
+<body>
+
+<h1>Carregar vídeo e garantir exibição correta</h1>
+
+<input type="file" id="videoInput" accept="video/*" />
+
+<div id="canvasContainer">
+  <canvas id="videoCanvas"></canvas>
+</div>
+
+<!-- Botão para iniciar o processamento -->
+<button id="startBtn">Renderizar Trecho</button>
+
+<script>
+const input = document.getElementById('videoInput');
+const canvas = document.getElementById('videoCanvas');
+const ctx = canvas.getContext('2d');
+const startBtn = document.getElementById('startBtn');
+
+let video = document.createElement('video');
+let duration = 0;
+let startTime = 0;
+let endTime = 5; // por padrão, 5 segundos
+
+// Carrega o vídeo
+input.addEventListener('change', () => {
+  const file = input.files[0];
+  if (!file) return;
+
+  const url = URL.createObjectURL(file);
+  video.src = url;
+
+  // Espera os metadados carregarem para ajustar o canvas
+  video.onloadedmetadata = () => {
+    duration = video.duration;
+    alert(`Duração do vídeo: ${duration.toFixed(2)} segundos`);
+    // Define o tamanho do canvas de acordo com o vídeo
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+  };
+});
+
+// Função para desenhar o trecho do vídeo no canvas
+function desenharTrecho() {
+  // Verifica se o vídeo está carregado e consegue tocar
+  if (video.readyState < 2) {
+    alert('Aguarde o vídeo carregar...');
+    return;
+  }
+
+  let currentTime = startTime;
+  const fps = 30; // frames por segundo
+  const totalFrames = Math.ceil((endTime - startTime) * fps);
+  let frameCount = 0;
+
+  // Define o loop de desenho
+  function render() {
+    if (currentTime >= endTime || video.paused || video.ended) {
+      console.log('Processo concluído');
+      return;
+    }
+
+    // Define o tempo atual do vídeo
+    video.currentTime = currentTime;
+
+    // Quando o vídeo estiver em tempo, desenha no canvas
+    video.onseeked = () => {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      // Você pode adicionar efeitos aqui se quiser
+
+      // Avança o tempo
+      currentTime += 1 / fps;
+      // Chama novamente
+      requestAnimationFrame(render);
+    };
+  }
+
+  // Inicia o processo
+  video.onloadeddata = () => {
+    render();
+  };
+
+  // Começa a procurar o trecho
+  video.currentTime = startTime;
+}
+
+// Evento para iniciar o corte
+document.getElementById('startBtn').onclick = () => {
+  // Define o trecho que quer cortar (exemplo: 0 a 5 segundos)
+  startTime = 0; // ou coloque outro valor
+  endTime = Math.min(10, duration); // por exemplo, até 10 segundos ou o máximo
+  desenharTrecho();
+};
+</script>
+
+</body>
+</html>
